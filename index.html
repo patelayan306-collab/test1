@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dodge V2</title><style>body{margin:0;background:#111;color:#fff;text-align:center;font-family:sans-serif}canvas{background:#222;display:block;margin:10px auto}</style></head><body>
+<h2>DODGE V2</h2><div id="sc">0</div>
+<canvas id="c" width="320" height="480"></canvas>
+<script>
+let x=160,y=400,score=0,obs=[],vx=0
+let cvs=document.getElementById('c'),ctx=cvs.getContext('2d')
+function loop(){
+ ctx.clearRect(0,0,320,480)
+ x+=vx; x=Math.max(10,Math.min(310,x))
+ ctx.fillStyle='#0ff';ctx.fillRect(x-12,y-12,24,24)
+ if(Math.random()<0.07)obs.push({x:Math.random()*300,y:-20})
+ obs.forEach(o=>{o.y+=4+score*0.02;ctx.fillStyle='#f44';ctx.fillRect(o.x,o.y,20,20)
+ if(Math.abs(o.x-x)<18&&Math.abs(o.y-y)<18){alert('dead score:'+score);obs=[];score=0}})
+ obs=obs.filter(o=>o.y<500); score++; sc.textContent=score; requestAnimationFrame(loop)
+}
+window.addEventListener('keydown',e=>{if(e.key=='ArrowLeft')vx=-5;if(e.key=='ArrowRight')vx=5})
+window.addEventListener('keyup',()=>vx=0)
+cvs.addEventListener('touchmove',e=>{x=e.touches[0].clientX-cvs.getBoundingClientRect().left;},{passive:false})
+cvs.addEventListener('touchstart',e=>{x=e.touches[0].clientX-cvs.getBoundingClientRect().left;})
+loop()
+</script></body></html>
