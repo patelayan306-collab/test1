@@ -1,21 +1,326 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dodge V2</title><style>body{margin:0;background:#111;color:#fff;text-align:center;font-family:sans-serif}canvas{background:#222;display:block;margin:10px auto}</style></head><body>
-<h2>DODGE V2</h2><div id="sc">0</div>
-<canvas id="c" width="320" height="480"></canvas>
-<script>
-let x=160,y=400,score=0,obs=[],vx=0
-let cvs=document.getElementById('c'),ctx=cvs.getContext('2d')
-function loop(){
- ctx.clearRect(0,0,320,480)
- x+=vx; x=Math.max(10,Math.min(310,x))
- ctx.fillStyle='#0ff';ctx.fillRect(x-12,y-12,24,24)
- if(Math.random()<0.07)obs.push({x:Math.random()*300,y:-20})
- obs.forEach(o=>{o.y+=4+score*0.02;ctx.fillStyle='#f44';ctx.fillRect(o.x,o.y,20,20)
- if(Math.abs(o.x-x)<18&&Math.abs(o.y-y)<18){alert('dead score:'+score);obs=[];score=0}})
- obs=obs.filter(o=>o.y<500); score++; sc.textContent=score; requestAnimationFrame(loop)
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIVALRY</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#0c0e14;color:white;
+font-family:Arial,sans-serif;padding:20px;
 }
-window.addEventListener('keydown',e=>{if(e.key=='ArrowLeft')vx=-5;if(e.key=='ArrowRight')vx=5})
-window.addEventListener('keyup',()=>vx=0)
-cvs.addEventListener('touchmove',e=>{x=e.touches[0].clientX-cvs.getBoundingClientRect().left;},{passive:false})
-cvs.addEventListener('touchstart',e=>{x=e.touches[0].clientX-cvs.getBoundingClientRect().left;})
-loop()
-</script></body></html>
+.app{max-width:650px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:27px;font-weight:900;letter-spacing:3px}
+.logo span{color:#ff9d36}
+.small{color:#9298a8;font-size:12px}
+.card{
+background:#171b26;border:1px solid #292e3c;
+border-radius:15px;padding:20px;margin-top:16px;
+}
+h2{margin:0 0 12px}
+h3{margin:0 0 8px}
+button{
+background:#ff9d36;color:#17120d;border:0;
+border-radius:10px;padding:13px 18px;
+font-weight:bold;cursor:pointer;font-size:14px;
+}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.secondary{background:#292e3c;color:white}
+button:hover{filter:brightness(1.1)}
+.nav{display:flex;gap:8px;margin:20px 0}
+.nav button{flex:1;padding:12px 4px;background:#202431;color:white}
+.nav button.active{background:#ff9d36;color:#17120d}
+.hidden{display:none!important}
+.statrow{display:flex;justify-content:space-between;margin:13px 0}
+.big{font-size:32px;font-weight:900;color:#ffad53}
+.progress{height:8px;background:#303647;border-radius:10px;overflow:hidden;margin:12px 0}
+.bar{height:100%;background:#ff9d36;transition:.3s}
+.gamebox{
+min-height:220px;display:flex;flex-direction:column;
+justify-content:center;align-items:center;text-align:center;
+gap:15px;padding:20px;background:#10141e;
+border-radius:12px;margin-top:15px;
+}
+#reactionArea{width:100%;height:155px;border-radius:12px;
+background:#c83d43;display:flex;align-items:center;
+justify-content:center;font-size:22px;font-weight:bold;cursor:pointer}
+#memoryGrid{display:grid;grid-template-columns:repeat(3,65px);gap:9px}
+.tile{width:65px;height:65px;background:#343c50;border-radius:10px;cursor:pointer}
+.tile.lit{background:#ffad53}
+.tile.correct{background:#32b88b}
+.tile.wrong{background:#e74c58}
+.score{font-size:45px;font-weight:900;color:#ffad53}
+.rank{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #303647}
+.rank:last-child{border:0}
+.muted{color:#a3a9b8}
+.question{font-size:25px;font-weight:bold}
+input{background:#252b39;color:white;border:1px solid #454c60;padding:12px;border-radius:9px;width:100%;font-size:17px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div>
+<div class="logo">RIVAL<span>RY.</span></div>
+<div class="small">YOUR FRIENDS. YOUR COMPETITION.</div>
+</div>
+<div style="text-align:right">
+<div class="small">DAILY CHALLENGE</div>
+<strong id="date"></strong>
+</div>
+</header>
+
+<div class="card">
+<div class="small">YOUR DAILY PERFORMANCE</div>
+<div class="statrow">
+<div><div class="small">YOUR SCORE</div><div class="big" id="total">0</div></div>
+<div style="text-align:right"><div class="small">ROUNDS COMPLETED</div><div class="big" id="rounds">0/5</div></div>
+</div>
+<div class="progress"><div class="bar" id="progress" style="width:0%"></div></div>
+<div class="small">Complete all five games to finish today's competition.</div>
+</div>
+
+<div class="nav">
+<button class="active" onclick="tab('home',this)">HOME</button>
+<button onclick="tab('play',this)">PLAY</button>
+<button onclick="tab('rank',this)">RANKINGS</button>
+</div>
+
+<section id="home">
+<div class="card">
+<div class="small">TODAY'S COMPETITION</div>
+<h2>The Daily Showdown</h2>
+Five games. One winner. Prove yourself.
+<div class="statrow"><span class="muted">Your progress</span><strong id="homeProgress">0/5</strong></div>
+<button onclick="tab('play',document.querySelectorAll('.nav button')[1])">PLAY NOW →</button>
+</div>
+<div class="card">
+<h3>Your group: THE BOYS</h3>
+<div class="small">5 PLAYERS · PRIVATE GROUP</div>
+<div class="rank"><span>👑 Ahmed</span><strong>438 pts</strong></div>
+<div class="rank"><span>🥈 Jay</span><strong>395 pts</strong></div>
+<div class="rank"><span>🥉 Zain</span><strong>367 pts</strong></div>
+</div>
+</section>
+
+<section id="play" class="hidden">
+<div class="card">
+<div class="small">DAILY CHALLENGE · FIVE ROUNDS</div>
+<h2 id="gameTitle">Round 1: Reaction</h2>
+<div class="statrow">
+<span class="muted" id="gameType">REACTION TEST</span>
+<strong id="gamePoints">0 / 100</strong>
+</div>
+<div class="progress"><div class="bar" id="gameProgress" style="width:20%"></div></div>
+<div class="gamebox" id="gameArea">
+<h2>Ready to compete?</h2>
+<p class="muted">Five rounds stand between you and the championship.</p>
+<button onclick="startGame()">START COMPETITION</button>
+</div>
+<div class="statrow">
+<span class="muted">Round score</span>
+<strong id="roundScore">Not started</strong>
+</div>
+</div>
+</section>
+
+<section id="rank" class="hidden">
+<div class="card">
+<div class="small">THE BOYS · DAILY LEADERBOARD</div>
+<h2>Today's Rankings</h2>
+<div id="leaderboard"></div>
+<p class="small">Friend scores are demonstration scores.</p>
+</div>
+</section>
+
+</div>
+
+<script>
+let round=0;
+let scores=[0,0,0,0,0];
+let started=false;
+let reactionStart=0;
+let timeout;
+let sequence=[];
+let memoryIndex=0;
+let logicQuestions=[
+{q:"2, 6, 12, 20, 30, ?",a:"42"},
+{q:"3, 9, 27, 81, ?",a:"243"},
+{q:"1, 1, 2, 3, 5, 8, ?",a:"13"}
+];
+
+document.getElementById("date").textContent=
+new Date().toLocaleDateString("en-CA");
+
+function tab(name,btn){
+["home","play","rank"].forEach(x=>
+document.getElementById(x).classList.toggle("hidden",x!==name));
+document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
+btn.classList.add("active");
+if(name==="rank")renderLeaderboard();
+}
+
+function update(){
+let total=scores.reduce((a,b)=>a+b,0);
+document.getElementById("total").textContent=total;
+document.getElementById("rounds").textContent=round+"/5";
+document.getElementById("homeProgress").textContent=round+"/5";
+document.getElementById("progress").style.width=(round/5*100)+"%";
+}
+
+function startGame(){
+if(round>=5){
+document.getElementById("gameArea").innerHTML=
+"<h2>Competition complete!</h2><div class='score'>"+scores.reduce((a,b)=>a+b,0)+"</div><p>You've completed all five rounds.</p><button onclick='resetGame()'>PLAY AGAIN</button>";
+return;
+}
+started=true;
+document.getElementById("gameTitle").textContent=
+"Round "+(round+1)+": "+["Reaction","Memory","Precision","Logic","Strategy"][round];
+document.getElementById("gamePoints").textContent="0 / 100";
+document.getElementById("gameProgress").style.width=((round+1)*20)+"%";
+document.getElementById("roundScore").textContent="In progress";
+
+[reactionGame,memoryGame,precisionGame,logicGame,strategyGame][round]();
+}
+
+function finish(points){
+clearTimeout(timeout);
+scores[round]=Math.max(0,Math.min(100,Math.round(points)));
+document.getElementById("gamePoints").textContent=scores[round]+" / 100";
+document.getElementById("roundScore").textContent=scores[round]+" points";
+round++;
+update();
+if(round===5){
+document.getElementById("gameArea").innerHTML=
+"<h2>Competition complete!</h2><div class='score'>"+scores.reduce((a,b)=>a+b,0)+"</div><p>Your final score out of 500</p><button onclick='tab(\"rank\",document.querySelectorAll(\".nav button\")[2])'>VIEW RANKINGS</button>";
+}else{
+document.getElementById("gameArea").innerHTML=
+"<h2>Round completed!</h2><div class='score'>"+scores[round-1]+"</div><p>Points earned</p><button onclick='startGame()'>NEXT ROUND →</button>";
+}
+}
+
+function reactionGame(){
+let area=document.getElementById("gameArea");
+area.innerHTML="<h3>REACTION TEST</h3><p>Wait for green. Then tap as fast as possible!</p><div id='reactionArea'>WAIT...</div>";
+let box=document.getElementById("reactionArea");
+let ready=false;
+let done=false;
+box.onclick=()=>{
+if(done)return;
+if(!ready){
+done=true;clearTimeout(timeout);
+box.textContent="FALSE START!";
+finish(0);return;
+}
+done=true;
+let ms=Date.now()-reactionStart;
+box.textContent=ms+" ms";
+finish(Math.max(0,Math.min(100,Math.round(100-(ms-150)*0.12))));
+};
+timeout=setTimeout(()=>{
+if(done)return;
+ready=true;reactionStart=Date.now();
+box.style.background="#26a879";
+box.textContent="TAP NOW!";
+},2000+Math.random()*3500);
+}
+
+function memoryGame(){
+let area=document.getElementById("gameArea");
+area.innerHTML="<h3>MEMORY TEST</h3><p>Remember the highlighted squares in order.</p><div id='memoryGrid'></div>";
+let grid=document.getElementById("memoryGrid");
+let tiles=[];
+for(let i=0;i<9;i++){
+let t=document.createElement("div");
+t.className="tile";
+grid.appendChild(t);tiles.push(t);
+}
+sequence=Array.from({length:4},()=>Math.floor(Math.random()*9));
+memoryIndex=0;
+let n=0;
+function show(){
+if(n>=sequence.length){
+tiles.forEach((t,i)=>t.onclick=()=>pick(i));
+return;
+}
+tiles[sequence[n]].classList.add("lit");
+setTimeout(()=>{
+tiles[sequence[n]].classList.remove("lit");
+n++;setTimeout(show,300);
+},650);
+}
+function pick(i){
+if(i===sequence[memoryIndex]){
+tiles[i].classList.add("correct");
+memoryIndex++;
+if(memoryIndex===sequence.length)finish(100);
+}else{
+tiles[i].classList.add("wrong");
+finish(Math.round(memoryIndex/sequence.length*100));
+}
+}
+show();
+}
+
+function precisionGame(){
+let area=document.getElementById("gameArea");
+area.innerHTML="<h3>PRECISION TEST</h3><p>Stop the moving number as close to 50 as possible.</p><div class='question' id='moving'>0</div><button id='stop'>STOP!</button>";
+let value=0,dir=1;
+let moving=document.getElementById("moving");
+timeout=setInterval(()=>{
+value+=dir*2;
+if(value>=100||value<=0)dir*=-1;
+moving.textContent=value;
+},35);
+document.getElementById("stop").onclick=()=>{
+clearInterval(timeout);
+finish(100-Math.abs(50-value)*2);
+};
+}
+
+function logicGame(){
+let q=logicQuestions[Math.floor(Math.random()*logicQuestions.length)];
+let area=document.getElementById("gameArea");
+area.innerHTML="<h3>LOGIC TEST</h3><p>Find the missing number.</p><div class='question'>"+q.q+"</div><input id='answer' type='number' placeholder='Your answer'><button id='submit'>SUBMIT ANSWER</button>";
+document.getElementById("submit").onclick=()=>{
+finish(Number(document.getElementById("answer").value)===Number(q.a)?100:0);
+};
+}
+
+function strategyGame(){
+let area=document.getElementById("gameArea");
+let answer=Math.random()<0.5?"A":"B";
+area.innerHTML="<h3>STRATEGY TEST</h3><p>Choose which hidden card is more likely to be the winner. You have one decision.</p><div style='display:flex;gap:15px'><button onclick='strategyPick(\"A\")'>CARD A</button><button onclick='strategyPick(\"B\")'>CARD B</button></div><p class='small'>This is a demonstration prediction round.</p>";
+window.strategyAnswer=answer;
+}
+
+function strategyPick(choice){
+finish(choice===window.strategyAnswer?100:0);
+}
+
+function resetGame(){
+round=0;scores=[0,0,0,0,0];started=false;
+update();startGame();
+}
+
+function renderLeaderboard(){
+let players=[
+{name:"Ahmed",score:438},
+{name:"Jay",score:395},
+{name:"Zain",score:367},
+{name:"Omar",score:342},
+{name:"You",score:scores.reduce((a,b)=>a+b,0)}
+];
+players.sort((a,b)=>b.score-a.score);
+document.getElementById("leaderboard").innerHTML=players.map((p,i)=>
+`<div class="rank"><span>${["🥇","🥈","🥉","4.","5."][i]} ${p.name}</span><strong>${p.score} pts</strong></div>`
+).join("");
+}
+update();
+renderLeaderboard();
+</script>
+</body>
+</html>
